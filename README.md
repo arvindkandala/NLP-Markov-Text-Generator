@@ -1,53 +1,27 @@
-# 9.9.25NLPAssignment1
+# Markov Text Generator
 
-### This project implements a bare-bones Markov text generator using n-gram next-token prediction with stupid backoff and optional stochastic sampling.
-    finish_sentence(sentence, n, corpus, randomize=False) -> list[str]
+## Summary
+Implemented an n-gram language model in Python that extends a seed sentence using corpus-derived next-token frequencies, backoff, and optional stochastic sampling.
 
-### Parameters
-    sentence (list/tuple of str): Seed tokens to start from.
-    n (int): N-gram order to use for prediction (tries order n, then backs off).
-    corpus (list/tuple of str): Tokenized source text.
-    randomize (bool, default False): If False, generation is deterministic; if True, the next token is sampled.
+## Methodology
+- Match the most recent n−1 tokens against the tokenized corpus and count candidate next tokens.
+- Back off to shorter contexts when no matches exist, ultimately using unigram frequencies.
+- Choose the most frequent candidate with alphabetical tie-breaking, or sample using frequency-based weights.
+- Stop after sentence-ending punctuation or at a total length of 10 tokens.
 
-### Returns
-    A list of tokens extending the seed until a sentence-ending token (., ?, !) is produced or the sequence reaches 10 tokens—whichever comes first.
+The backoff factor is 0.4. Within a single selected context order, multiplying every sampling weight by the same factor does not change the normalized distribution.
 
-### How it Works
-1. Context & Matching
-    At each step, the model looks at the last n-1 tokens of the current sentence and scans the corpus for all occurrences of that context. It counts how often each following token occurs.
-2. Stupid Backoff with alpha = 0.4
-    If no matches are found at order n, it backs off to order n-1, then n-2, … down to unigrams. Each time it backs off, it discounts the effective weight of candidate tokens by a factor of α^k where k is the number of backoffs so far (implemented in the sampling weights when randomize=True).
-3. Deterministic vs. Randomized
-    - Deterministic (randomize=False): Picks the most frequent next token. Ties are broken alphabetically for reproducibility.
-    - Randomized (randomize=True): Samples a next token via random.choices with weights proportional to the observed counts and discounted by backoff (i.e., count * α^k).
-4. Unigram Fallback
-    - If the algorithm backs off to unigrams (order 1), it chooses based on global corpus frequencies (deterministic max-count or weighted sampling).
-5. Generation Stops When:
-    -A sentence terminator (., ?, !) is produced, or (after sentence has been expanded)
-    -The total sequence length reaches 10 tokens.
+## Example
+The documented trigram example using Jane Austen's *Sense and Sensibility* extends `she was not` to `she was not in the world , and the two`.
 
+## Repository structure
+- `mtg.py`: generator implementation
+- `test_mtg.py`: tests
+- `test_examples.csv`: example cases
+- `requirements.txt`, `Makefile`: dependencies and development utilities
 
-### Examples
-sentence = ['she', 'was', 'not']
-n = 3
-corpus = nltk.word_tokenize(nltk.corpus.gutenberg.raw('austen-sense.txt').lower())
-randomize = False
-print(finish_sentence(sentence, n, corpus, randomize))
-    output: ['she', 'was', 'not', 'in', 'the', 'world', ',', 'and', 'the', 'two']
+## Limitations
+The generator uses local context rather than semantic understanding. It may produce awkward punctuation or incomplete sentences, and does not implement advanced smoothing.
 
-
-sentence2 = ['she', 'was', 'not', 'there']
-n2=2
-corpus = nltk.word_tokenize(nltk.corpus.gutenberg.raw('austen-sense.txt').lower())
-randomize2 = True
-random.seed(24)
-print(finish_sentence(sentence2, n2, corpus, randomize2))
-    output:['she', 'was', 'not', 'there', 'no', 'interest', 'of', 'tricking', 'edward', 'made']
-
-
-### Areas for Improvement
-    - In the event where the input sentence parameter ends in one of (., ?, !), this markov text generator would extend the sentence. In some cases, this might result in the outputted sentence to have back to back punctation
-        - Stops only on (. ? !) after appending; commas and semicolons can appear in odd places and never stop a sentence
-    - Deterministic mode breaks ties lexicographically, which is arbitrary and corpus-dependent
-    - Uses “stupid backoff” without additive/Kneser-Ney smoothing; unseen events get zero mass until lower-order backoffs hit
-
+## Technologies
+Python, NLTK, n-gram language modeling.
